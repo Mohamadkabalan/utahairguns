@@ -27,18 +27,39 @@ define( 'DISALLOW_FILE_EDIT', true ); // Disable File Editor - Security > Settin
  * @package WordPress
  */
 
+// ** Database settings come from .env (git-ignored; copy .env.example). ** //
+// The file is read from the directory above the WordPress root first, so it can live outside
+// the web root, then from the WordPress root itself. Real environment variables win over it.
+foreach ( array( dirname( __DIR__ ) . '/.env', __DIR__ . '/.env' ) as $wp_env_file ) {
+	if ( ! is_readable( $wp_env_file ) ) {
+		continue;
+	}
+	foreach ( file( $wp_env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $wp_env_line ) {
+		$wp_env_line = trim( $wp_env_line );
+		if ( '' === $wp_env_line || '#' === $wp_env_line[0] || false === strpos( $wp_env_line, '=' ) ) {
+			continue;
+		}
+		list( $wp_env_key, $wp_env_value ) = array_map( 'trim', explode( '=', $wp_env_line, 2 ) );
+		if ( false === getenv( $wp_env_key ) ) {
+			putenv( $wp_env_key . '=' . trim( $wp_env_value, "\"'" ) );
+		}
+	}
+	break;
+}
+unset( $wp_env_file, $wp_env_line, $wp_env_key, $wp_env_value );
+
 // ** MySQL settings - You can get this info from your web host ** //
 /** The name of the database for WordPress */
-define( 'DB_NAME', 'utahairguns' );
+define( 'DB_NAME', getenv( 'DB_NAME' ) );
 
 /** MySQL database username */
-define( 'DB_USER', 'root' );
+define( 'DB_USER', getenv( 'DB_USER' ) );
 
 /** MySQL database password */
-define( 'DB_PASSWORD', 'change-me' );
+define( 'DB_PASSWORD', getenv( 'DB_PASSWORD' ) );
 
 /** MySQL hostname */
-define( 'DB_HOST', 'devkinsta_db' );
+define( 'DB_HOST', getenv( 'DB_HOST' ) ?: 'localhost' );
 
 /** Database Charset to use in creating database tables. */
 define( 'DB_CHARSET', 'utf8' );
